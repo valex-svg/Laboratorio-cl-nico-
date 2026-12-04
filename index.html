@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorio Clínico | Recepción de muestras</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#f3f6f7;--paper:#fff;--ink:#183238;--muted:#60777c;--line:#d4e0e2;--teal:#087b80;--teal2:#e8f5f5;--red:#a83232}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Arial, sans-serif}
+header{background:#075c63;color:white;padding:22px max(18px,calc((100% - 1100px)/2))}
+header h1{font-size:23px;margin:0 0 4px}header p{margin:0;opacity:.9}
+main{max-width:1100px;margin:22px auto;padding:0 16px 40px}.notice{background:#fff8e8;border:1px solid #ead8a9;padding:12px 14px;border-radius:9px;margin-bottom:16px;color:#604c20}
+.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+label{display:block;font-size:13px;color:var(--muted)}input,select,textarea{width:100%;margin-top:5px;padding:10px;border:1px solid #bdcccf;border-radius:7px;font:inherit;color:var(--ink);background:white}
+.full{grid-column:1/-1}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:7px;background:var(--teal);color:white;padding:10px 15px;font-weight:bold;font-size:14px;cursor:pointer}
+button.secondary{background:white;color:var(--teal);border:1px solid var(--teal)}button.danger{background:#fff;color:var(--red);border:1px solid #d9aaaa}
+button:disabled{opacity:.45;cursor:not-allowed}.msg{margin-top:10px;font-weight:bold;min-height:20px}.ok{color:#18743a}.error{color:var(--red)}
+.qrwrap{display:flex;justify-content:center;align-items:center;background:#f8fbfb;border:1px dashed var(--line);border-radius:9px;padding:14px;min-height:210px}
+#qrCanvas{width:190px;height:190px;image-rendering:pixelated}.small{font-size:12px;color:var(--muted)}
+.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted)}
+#viewer{max-width:800px;margin:24px auto;padding:0 14px 40px}.sheet{background:white;border:1px solid #d5dfe0;padding:30px;box-shadow:0 4px 18px #19373a12}
+.sheethead{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid var(--teal);padding-bottom:14px;margin-bottom:20px}
+.sheethead h1{font-size:22px;margin:0;color:#075c63}.sheethead p{margin:4px 0 0;color:#5e7478;font-size:12px}
+.tag{border:1px solid var(--teal);color:var(--teal);padding:6px 10px;border-radius:20px;height:max-content;font-size:11px;font-weight:bold}
+.sheet h2{text-align:center;letter-spacing:.5px;margin:18px 0 9px;color:#075c63;font-size:15px}
+.details{width:100%;border:1px solid #dce5e6}.details th,.details td{white-space:normal;border:1px solid #dce5e6;padding:10px}.details th{width:34%;background:#f2f8f8;color:#35545a}.details td{font-weight:600}
+.sheetfoot{margin-top:35px;display:flex;justify-content:space-between;gap:30px;font-size:12px}.sign{border-top:1px solid #60777c;padding-top:7px;width:45%;text-align:center}
+.hidden{display:none!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.full{grid-column:auto}.sheet{padding:18px}.sheethead{flex-direction:column}}
+@media print{body{background:white}header,main,.no-print{display:none!important}#viewer{display:block!important;max-width:none;margin:0;padding:0}.sheet{border:0;box-shadow:none;padding:12mm 14mm;min-height:270mm}.sheethead h1{font-size:21pt}.sheet h2{font-size:12pt}.details{font-size:11pt}.details th,.details td{padding:10px}.sheetfoot{margin-top:45mm}}
+</style>
+</head>
+<body>
+<header><h1>Laboratorio Clínico</h1><p>Sistema demostrativo de recepción e identificación de muestras</p></header>
+<main id="app">
+<div class="notice"><b>Modo demostración:</b> utiliza únicamente datos ficticios. Los registros se guardan en este navegador. El QR permite abrir la ficha si esta página está publicada en una dirección web accesible. No usar con pacientes reales: no incluye servidor, autenticación ni base de datos segura.</div>
+<div class="layout">
+<div>
+<section class="panel">
+<h2>Registrar paciente y muestra</h2>
+<form id="patientForm">
+<div class="grid">
+<label>Apellidos y nombres<input id="name" maxlength="100" required placeholder="Ej. María Pérez López"></label>
+<label>N.º de documento<input id="doc" maxlength="20" required placeholder="Ej. 12345678"></label>
+<label>Fecha de nacimiento<input id="birth" type="date" required></label>
+<label>Sexo
+<select id="sex" required><option value="">Seleccionar</option><option>Femenino</option><option>Masculino</option><option>No especificado</option></select></label>
+<label>Tipo de muestra<select id="sample" required><option value="">Seleccionar</option><option>Sangre</option><option>Orina</option><option>Heces</option><option>Esputo</option><option>Hisopado</option><option>Líquido corporal</option><option>Otro</option></select></label>
+<label>Examen solicitado<input id="exam" maxlength="100" required placeholder="Ej. Hemograma completo"></label>
+<label>Fecha y hora de recepción<input id="received" type="datetime-local" required></label>
+<label>Área / servicio solicitante<input id="area" maxlength="80" placeholder="Ej. Medicina"></label>
+<label class="full">Observaciones<textarea id="notes" rows="2" maxlength="250" placeholder="Opcional"></textarea></label>
+</div>
+<div class="actions"><button type="submit">Guardar y generar QR</button><button type="reset" class="secondary">Limpiar</button></div>
+<div id="formMsg" class="msg" role="status"></div>
+</form>
+</section>
+<section class="panel">
+<h2>Dirección pública del sitio</h2>
+<label>URL donde estará publicada esta página
+<input id="baseUrl" type="url" placeholder="https://tu-sitio.github.io/laboratorio/"></label>
+<p class="small">Al publicar el archivo, pega aquí su dirección completa y vuelve a generar el QR. Si lo abres como archivo local, el QR no podrá abrirse desde otro dispositivo.</p>
+</section>
+</div>
+<div>
+<section class="panel">
+<h2>Código QR de la ficha</h2>
+<div class="qrwrap"><canvas id="qrCanvas" width="500" height="500"></canvas></div>
+<p id="qrCaption" class="small" style="text-align:center">Registra una muestra para generar su código QR.</p>
+<div class="actions"><button id="downloadQr" class="secondary" disabled>Descargar QR</button><button id="printLabel" class="secondary" disabled>Imprimir etiqueta</button></div>
+</section>
+<section class="panel">
+<h2>Verificación de identidad</h2>
+<label>Código de muestra<input id="verifyCode" placeholder="M-AAAAMMDD-0001"></label>
+<label style="margin-top:9px">Documento del paciente<input id="verifyDoc" placeholder="Documento indicado en la solicitud"></label>
+<div class="actions"><button id="verifyBtn">Verificar coincidencia</button></div>
+<div id="verifyMsg" class="msg" role="status"></div>
+<p class="small">La verificación compara el documento ingresado con el registro guardado en este navegador.</p>
+</section>
+</div>
+</div>
+<section class="panel">
+<h2>Registros de este navegador</h2>
+<div class="tablewrap"><table><thead><tr><th>Código</th><th>Paciente</th><th>Muestra</th><th>Examen</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="records"></tbody></table></div>
+<p id="empty" class="small">Aún no hay registros.</p>
+<div class="actions"><button id="exportCsv" class="secondary">Exportar CSV</button><button id="clearRecords" class="danger">Borrar registros</button></div>
+</section>
+</main>
+<section id="viewer" class="hidden">
+<div class="actions no-print"><button class="secondary" onclick="location.hash=''">Volver al sistema</button><button onclick="window.print()">Imprimir ficha</button></div>
+<article class="sheet">
+<div class="sheethead"><div><h1>LABORATORIO CLÍNICO</h1><p>REGISTRO DE RECEPCIÓN E IDENTIFICACIÓN DE MUESTRAS</p></div><div class="tag">FICHA DE RECEPCIÓN</div></div>
+<h2>DATOS DEL PACIENTE</h2><table class="details"><tbody id="patientDetails"></tbody></table>
+<h2>DATOS DE LA MUESTRA</h2><table class="details"><tbody id="sampleDetails"></tbody></table>
+<div class="sheetfoot"><div class="sign">Firma del responsable de recepción</div><div class="sign">Sello del laboratorio</div></div>
+<p class="small" style="text-align:center;margin-top:25px">Ficha generada por el sistema demostrativo de recepción de muestras.</p>
+</article>
+</section>
+<script>
+const $=id=>document.getElementById(id), KEY='lab_demo_records_v2';
+let records=[]; try{records=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+let current=null;
+function save(){localStorage.setItem(KEY,JSON.stringify(records))}
+function esc(v){return String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function localNow(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+$('received').value=localNow();
+function makeId(){let d=new Date(),day=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');let n=records.filter(r=>r.id.startsWith('M-'+day)).length+1;return 'M-'+day+'-'+String(n).padStart(4,'0')}
+function formatDate(v){if(!v)return '—';let d=new Date(v.length===10?v+'T00:00:00':v);return isNaN(d)?v:d.toLocaleString('es-PE')}
+function recordUrl(r){
+ const base=$('baseUrl').value.trim()||location.href.split('#')[0];
+ const payload=btoa(unescape(encodeURIComponent(JSON.stringify(r))));
+ return base+'#ficha='+encodeURIComponent(payload);
+}
+function drawQR(text){
+ const canvas=$('qrCanvas');const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,500,500);
+ if(!window.qrcode){$('qrCaption').textContent='No se pudo cargar el generador QR. Comprueba tu conexión a internet.';return}
+ const qr=qrcode(0,'M');qr.addData(text);qr.make();const n=qr.getModuleCount(),cell=Math.floor(460/n),offset=Math.floor((500-cell*n)/2);
+ ctx.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))ctx.fillRect(offset+c*cell,offset+r*cell,cell,cell);
+}
+function showQR(r){current=r;drawQR(recordUrl(r));$('qrCaption').textContent='Código: '+r.id;$('downloadQr').disabled=false;$('printLabel').disabled=false}
+function render(){
+ $('records').innerHTML=records.slice().reverse().map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.sample)}</td><td>${esc(r.exam)}</td><td>${r.verified?'Verificada':'Pendiente'}</td><td><button class="secondary" data-show="${esc(r.id)}">Ver QR</button> <button class="secondary" data-sheet="${esc(r.id)}">Ver ficha</button></td></tr>`).join('');
+ $('empty').classList.toggle('hidden',records.length>0);
+}
+$('records').addEventListener('click',e=>{let id=e.target.dataset.show||e.target.dataset.sheet;if(!id)return;let r=records.find(x=>x.id===id);if(!r)return;if(e.target.dataset.show)showQR(r);else openSheet(r)});
+$('patientForm').addEventListener('submit',e=>{
+ e.preventDefault();if(!e.target.reportValidity())return;
+ const r={id:makeId(),name:$('name').value.trim(),doc:$('doc').value.trim(),birth:$('birth').value,sex:$('sex').value,sample:$('sample').value,exam:$('exam').value.trim(),received:$('received').value,area:$('area').value.trim(),notes:$('notes').value.trim(),verified:false};
+ records.push(r);save();render();showQR(r);$('verifyCode').value=r.id;$('formMsg').className='msg ok';$('formMsg').textContent='Registro guardado correctamente: '+r.id;
+});
+$('downloadQr').onclick=()=>{if(!current)return;let a=document.createElement('a');a.href=$('qrCanvas').toDataURL('image/png');a.download='QR-'+current.id+'.png';a.click()};
+$('printLabel').onclick=()=>{if(!current)return;let w=window.open('','_blank','width=420,height=300');if(!w){alert('Permite las ventanas emergentes para imprimir la etiqueta.');return}w.document.write(`<html><head><title>Etiqueta ${esc(current.id)}</title><style>@page{size:70mm 35mm;margin:2mm}body{font:10px Arial;display:flex;align-items:center;gap:5mm}img{width:27mm;height:27mm}b{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px}</style></head><body><img src="${$('qrCanvas').toDataURL()}"><b>${esc(current.id)}</b><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()};
+$('verifyBtn').onclick=()=>{let r=records.find(x=>x.id.toUpperCase()===$('verifyCode').value.trim().toUpperCase());let d=$('verifyDoc').value.trim();let m=$('verifyMsg');if(!r||!d){m.className='msg error';m.textContent='Ingresa un código existente y el documento del paciente.';return}if(r.doc!==d){m.className='msg error';m.textContent='NO COINCIDE. Detén el proceso y revisa la solicitud.';return}r.verified=true;save();render();m.className='msg ok';m.textContent='Coincidencia confirmada para '+r.name+'.'};
+function row(label,value){return `<tr><th>${esc(label)}</th><td>${esc(value||'—')}</td></tr>`}
+function openSheet(r){
+ $('app').classList.add('hidden');$('viewer').classList.remove('hidden');
+ $('patientDetails').innerHTML=row('Apellidos y nombres',r.name)+row('Documento',r.doc)+row('Fecha de nacimiento',r.birth)+row('Sexo',r.sex);
+ $('sampleDetails').innerHTML=row('Código de muestra',r.id)+row('Tipo de muestra',r.sample)+row('Examen solicitado',r.exam)+row('Fecha y hora de recepción',formatDate(r.received))+row('Área / servicio solicitante',r.area)+row('Observaciones',r.notes)+row('Verificación',r.verified?'Identidad verificada':'Pendiente de verificación');
+}
+function readHash(){
+ const m=location.hash.match(/#ficha=([^&]+)/);if(!m)return false;
+ try{let raw=decodeURIComponent(m[1]);let r=JSON.parse(decodeURIComponent(escape(atob(raw))));if(!r.id||!r.name)return false;openSheet(r);return true}catch(e){$('app').classList.remove('hidden');$('viewer').classList.add('hidden');alert('El enlace QR no es válido o está incompleto.');return false}
+}
+$('exportCsv').onclick=()=>{if(!records.length)return alert('No hay registros para exportar.');let cols=['id','name','doc','birth','sex','sample','exam','received','area','notes','verified'];let csv=[cols.join(','),...records.map(r=>cols.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='registros_laboratorio_demo.csv';a.click();URL.revokeObjectURL(a.href)};
+$('clearRecords').onclick=()=>{if(confirm('¿Borrar todos los registros guardados en este navegador?')){records=[];save();render();current=null;$('qrCanvas').getContext('2d').clearRect(0,0,500,500);$('qrCaption').textContent='Registra una muestra para generar su código QR.';$('downloadQr').disabled=true;$('printLabel').disabled=true}};
+render();readHash();
+</script>
+</body></html>
