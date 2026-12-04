@@ -1,2 +1,2 @@
-# Laboratorio-cl-nico-
+# Laboratorio-clinico-
 Sistema de recepción de datos
